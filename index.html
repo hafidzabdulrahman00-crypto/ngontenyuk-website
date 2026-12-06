@@ -1213,9 +1213,6 @@
           </svg>
           Katalog
         </a>
-        <a href="#tentang" data-nav="tentang">Tentang</a>
-        <a href="#syarat" data-nav="syarat">Syarat Sewa</a>
-        <a href="#faq" data-nav="faq">Pertanyaan Umum</a>
         <a id="navKontak" href="https://wa.me/6285786203477" target="_blank" rel="noopener">Kontak</a>
       </nav>
 
@@ -1331,20 +1328,6 @@
     <div id="photoNotice"></div>
     <input type="file" id="bulkPhotoPicker" accept="image/*" multiple hidden>
     <div class="grid" id="grid"></div>
-
-    <!-- Tentang & Syarat Sewa -->
-    <section class="info-section" id="tentang">
-      <h2>Tentang &amp; Syarat Sewa</h2>
-      <p class="info-lead">Layanan sewa mikrofon wireless praktis untuk kebutuhan konten kreator, tugas kuliah, liputan kampus, dan acara organisasi di area Semarang / Undip.</p>
-      <div class="syarat-grid" id="syaratGrid"><span id="syarat" class="nav-anchor" aria-hidden="true"></span></div>
-    </section>
-
-    <!-- FAQ Interaktif -->
-    <section class="info-section" id="faq">
-      <h2>Pertanyaan Umum (FAQ)</h2>
-      <p class="info-lead">Klik pertanyaan di bawah untuk melihat informasi lengkap sebelum pemesanan.</p>
-      <div class="faq-list" id="faqList"></div>
-    </section>
 
     <!-- Ulasan Penyewa -->
     <section class="info-section" id="review">
@@ -1727,29 +1710,6 @@
     var F = { cn: "all", so: "def" };
     var $ = function (id) { return document.getElementById(id); };
     function rp(n) { return "Rp" + n.toLocaleString("id-ID"); }
-
-    // Render Syarat & FAQ
-    $("syaratGrid").innerHTML = SYARAT.map(function (s) {
-      return (
-        '<div class="syarat-card">' +
-          '<span class="num-badge">' + s.n + '</span>' +
-          '<b>' + s.t + '</b>' +
-          '<p>' + s.d + '</p>' +
-        '</div>'
-      );
-    }).join("");
-
-    $("faqList").innerHTML = FAQS.map(function (item, idx) {
-      return (
-        '<div class="faq-acc' + (idx === 0 ? ' open' : '') + '">' +
-          '<button type="button" class="faq-q" data-faq="' + idx + '">' +
-            '<span>' + item.q + '</span>' +
-            '<span class="chev">▾</span>' +
-          '</button>' +
-          '<div class="faq-a">' + item.a + '</div>' +
-        '</div>'
-      );
-    }).join("");
 
     function render() {
       var q = $("q").value.toLowerCase().trim();
