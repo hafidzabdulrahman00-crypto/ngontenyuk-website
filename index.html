@@ -236,6 +236,7 @@ body{background:radial-gradient(ellipse at 83% 10%,rgba(153,128,255,.42),transpa
 footer.foot{justify-content:space-between;color:#4b416f;margin-top:22px}.chat-admin{padding:12px 18px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid white;text-decoration:none;color:#2c205e;font-weight:800;font-size:12px}
 @media(max-width:1000px){.wrap{padding-left:24px;padding-right:24px}.site-header{grid-template-columns:1fr auto;gap:12px}.main-nav{grid-column:1/-1;grid-row:2;justify-self:center}.catalog-hero{min-height:300px}.trust-strip{width:72%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.wrap{padding:16px 13px 28px}.site-header{display:flex;flex-wrap:wrap;justify-content:space-between;margin-bottom:24px}.brand .logo img{width:170px;height:auto;max-height:48px}.brand>span b{font-size:16px}.brand>span small{font-size:9px}.main-nav{order:3;width:100%;justify-content:space-around;gap:0;padding:5px}.main-nav a{font-size:11px;padding:10px 9px}.header-actions{gap:5px}.login-link,.header-cta{font-size:10px;padding:10px 11px}.catalog-hero{grid-template-columns:1fr;padding:4px 0 150px;min-height:0}.hero-copy h1{font-size:42px}.hero-copy>p{font-size:14px}.hero-art{height:140px}.hero-mic{height:130px;width:65px;font-size:32px}.hero-halo{width:230px;height:160px}.trust-strip{width:100%;bottom:0;padding:9px 4px;min-height:104px}.trust-strip>div{gap:5px;padding:5px}.trust-strip i{width:26px;height:26px;font-size:14px}.trust-strip b{font-size:9px}.trust-strip small{font-size:9px}.catalog-toolbar{align-items:flex-start;flex-direction:column;margin:16px 0}.category-pills{gap:7px}.category-pill{font-size:10px;padding:10px 12px}.sort-select{align-self:flex-end}.catalog-controls{flex-wrap:wrap;margin:0 0 14px}.catalog-controls .search{max-width:none;flex:1 1 100%}.grid{grid-template-columns:1fr;gap:14px}.product-image{height:230px}.product-name-row h3{font-size:20px}.product-info{padding:12px 16px 16px}.price-block strong{font-size:25px}.panel{gap:10px}.grp{gap:5px}.grp b{width:100%}footer.foot{justify-content:center;gap:10px}.chat-admin{order:-1}}
+.rental-return-estimate{margin:0 16px 10px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.10);color:var(--muted,#a16207);font-size:12px;font-weight:600;line-height:1.4}
 </style>
 <style id="catalog-layout-final-v2">
 /* Layout final katalog NgontenYuk — override eksplisit agar tidak tertimpa CSS lama */
@@ -349,6 +350,16 @@ function isScheduleAvailable(u,startMs,endMs){
  return !RENTAL_WINDOWS.some(function(r){return r.unit_id===u.id&&(r.status==='ongoing'||(new Date(r.start_at).getTime()<endMs&&new Date(r.end_at).getTime()>startMs))});
 }
 function unitAvailableNow(u){var n=Date.now();return isScheduleAvailable(u,n,n+1000)}
+function rentalRemainingLabel(u){
+ var rental=RENTAL_WINDOWS.find(function(r){return r.unit_id===u.id&&r.status==='ongoing'});
+ if(!rental||!rental.end_at)return "";
+ var ms=new Date(rental.end_at).getTime()-Date.now();
+ if(!Number.isFinite(ms)||ms<=0)return "Masa sewa telah berakhir";
+ var totalHours=Math.ceil(ms/3600000);
+ var days=Math.floor(totalHours/24),hours=totalHours%24;
+ if(days>0)return "Sedang disewa · kembali dalam "+days+" hari"+(hours?" "+hours+" jam":"");
+ return "Sedang disewa · kembali dalam "+totalHours+" jam";
+}
 function durationHours(label){var m=String(label).match(/[0-9]+/);return m?Number(m[0]):0}
 function render(){
  var q=$("q").value.toLowerCase().trim();
@@ -356,7 +367,7 @@ function render(){
  if(F.so!="def")l.sort(function(a,b){var ap=a.prices.length?a.prices[0][1]:Infinity,bp=b.prices.length?b.prices[0][1]:Infinity;return F.so=="asc"?ap-bp:bp-ap});
  $("cnt").textContent=l.length+" mic ditemukan";
  $("grid").innerHTML=l.length?l.map(function(u){var ok=unitAvailableNow(u),state=u.operational_status==="maintenance"?"Perawatan":u.operational_status==="inactive"?"Nonaktif":u.condition==="damaged"?"Rusak":ok?"Tersedia":"Sedang disewa";
-  return '<article class="glass card"><div class="product-top"><span class="st '+(ok?'ok':'no')+'"><i></i>'+state+'</span>'+(u.rec?'<span class="st rec">★ Rekomendasi</span>':'')+'</div><div class="product-image">'+(u.ph&&u.ph[0]?'<img src="'+u.ph[0]+'" alt="'+u.name+'">':'<div class="image-placeholder">♫</div>')+'</div><div class="product-info"><div class="product-name-row"><h3>'+u.name+'</h3><span class="product-tag">'+(u.tag||'NgontenYuk')+'</span></div><p class="desc">'+u.desc+'</p><div class="product-specs"><span>◉ Wireless</span><span>⌁ '+(CNL[u.cn]||"Receiver")+'</span></div><div class="price-block"><strong>'+(u.prices.length?rp(u.prices[0][1]):'Harga belum tersedia')+'</strong><small>/ '+(u.prices.length?u.prices[0][0]:'—')+'</small></div><div class="btns"><button class="btn detail-btn" data-d="'+u.id+'">Detail Mic</button><button class="btn wa'+(unitCanRent(u)?'':' off')+'" data-o="'+u.id+'">Sewa Sekarang →</button></div></div></article>'}).join(""):'<div class="empty">'+(CATALOG_ERROR||"Belum ada mic yang cocok. Coba ubah pencarian atau filter.")+'</div>';
+  return '<article class="glass card"><div class="product-top"><span class="st '+(ok?'ok':'no')+'"><i></i>'+state+'</span>'+(u.rec?'<span class="st rec">★ Rekomendasi</span>':'')+'</div>'+(rentalRemainingLabel(u)?'<div class="rental-return-estimate">'+rentalRemainingLabel(u)+'</div>':'')+'<div class="product-image">'+(u.ph&&u.ph[0]?'<img src="'+u.ph[0]+'" alt="'+u.name+'">':'<div class="image-placeholder">♫</div>')+'</div><div class="product-info"><div class="product-name-row"><h3>'+u.name+'</h3><span class="product-tag">'+(u.tag||'NgontenYuk')+'</span></div><p class="desc">'+u.desc+'</p><div class="product-specs"><span>◉ Wireless</span><span>⌁ '+(CNL[u.cn]||"Receiver")+'</span></div><div class="price-block"><strong>'+(u.prices.length?rp(u.prices[0][1]):'Harga belum tersedia')+'</strong><small>/ '+(u.prices.length?u.prices[0][0]:'—')+'</small></div><div class="btns"><button class="btn detail-btn" data-d="'+u.id+'">Detail Mic</button><button class="btn wa'+(unitCanRent(u)?'':' off')+'" data-o="'+u.id+'">Sewa Sekarang →</button></div></div></article>'}).join(""):'<div class="empty">'+(CATALOG_ERROR||"Belum ada mic yang cocok. Coba ubah pencarian atau filter.")+'</div>';
 }
 var STAFF=false,CAN=false,DBU=null;
 function open_(h){STAFF=false;$("modal").innerHTML=h;$("ov").classList.add("open")}
@@ -389,7 +400,8 @@ async function loadPublicCatalog(){
    var connectors=Array.isArray(row.connectors)?row.connectors:[];
    var cn=connectors.includes("Lightning")&&connectors.includes("USB-C")?"Dual":connectors.includes("USB-C")?"USB-C":connectors.includes("Lightning")?"Lightning":"Dual";
    var rates=(Array.isArray(row.rates)?row.rates:[]).map(function(rate){var h=Number(rate.duration_hours);return [h===24?"24 jam (Sehari)":h+" jam",Number(rate.price)]}).filter(function(rate){return rate[1]>=0}).sort(function(a,b){return durationHours(a[0])-durationHours(b[0])});
-   var currentlyOngoing=RENTAL_WINDOWS.some(function(r){return r.unit_id===row.unit_id&&r.status==='ongoing'});\n   return {id:row.unit_id,name:row.product_name,tag:row.unit_code,status:"no",cn:cn,desc:template?template.desc:"Microphone wireless untuk kebutuhan konten, tugas, dan kegiatan kampus.",prices:rates,ph:template?template.ph:[],specs:template?template.specs:[],rec:template?template.rec:0,operational_status:currentlyOngoing?"rented":row.operational_status,condition:row.condition};
+   var currentlyOngoing=RENTAL_WINDOWS.some(function(r){return r.unit_id===row.unit_id&&r.status==='ongoing'});
+   return {id:row.unit_id,name:row.product_name,tag:row.unit_code,status:"no",cn:cn,desc:template?template.desc:"Microphone wireless untuk kebutuhan konten, tugas, dan kegiatan kampus.",prices:rates,ph:template?template.ph:[],specs:template?template.specs:[],rec:template?template.rec:0,operational_status:currentlyOngoing?"rented":row.operational_status,condition:row.condition};
   });
   CATALOG_READY=true;CATALOG_ERROR="";render();
  }catch(err){
