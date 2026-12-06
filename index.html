@@ -389,7 +389,7 @@ async function loadPublicCatalog(){
    var connectors=Array.isArray(row.connectors)?row.connectors:[];
    var cn=connectors.includes("Lightning")&&connectors.includes("USB-C")?"Dual":connectors.includes("USB-C")?"USB-C":connectors.includes("Lightning")?"Lightning":"Dual";
    var rates=(Array.isArray(row.rates)?row.rates:[]).map(function(rate){var h=Number(rate.duration_hours);return [h===24?"24 jam (Sehari)":h+" jam",Number(rate.price)]}).filter(function(rate){return rate[1]>=0}).sort(function(a,b){return durationHours(a[0])-durationHours(b[0])});
-   return {id:row.unit_id,name:row.product_name,tag:row.unit_code,status:"no",cn:cn,desc:template?template.desc:"Microphone wireless untuk kebutuhan konten, tugas, dan kegiatan kampus.",prices:rates,ph:template?template.ph:[],specs:template?template.specs:[],rec:template?template.rec:0,operational_status:row.operational_status,condition:row.condition};
+   var currentlyOngoing=RENTAL_WINDOWS.some(function(r){return r.unit_id===row.unit_id&&r.status==='ongoing'});\n   return {id:row.unit_id,name:row.product_name,tag:row.unit_code,status:"no",cn:cn,desc:template?template.desc:"Microphone wireless untuk kebutuhan konten, tugas, dan kegiatan kampus.",prices:rates,ph:template?template.ph:[],specs:template?template.specs:[],rec:template?template.rec:0,operational_status:currentlyOngoing?"rented":row.operational_status,condition:row.condition};
   });
   CATALOG_READY=true;CATALOG_ERROR="";render();
  }catch(err){
