@@ -346,7 +346,7 @@ function wa(u){return "https://wa.me/"+WA+"?text="+encodeURIComponent("Halo Ngon
 function unitCanRent(u){return CATALOG_READY&&u.operational_status==="available"&&u.condition!=="damaged"&&u.prices.length>0}
 function isScheduleAvailable(u,startMs,endMs){
  if(!unitCanRent(u)||!Number.isFinite(startMs)||!Number.isFinite(endMs)||endMs<=startMs)return false;
- return !RENTAL_WINDOWS.some(function(r){return r.unit_id===u.id&&new Date(r.start_at).getTime()<endMs&&new Date(r.end_at).getTime()>startMs});
+ return !RENTAL_WINDOWS.some(function(r){return r.unit_id===u.id&&(r.status==='ongoing'||(new Date(r.start_at).getTime()<endMs&&new Date(r.end_at).getTime()>startMs))});
 }
 function unitAvailableNow(u){var n=Date.now();return isScheduleAvailable(u,n,n+1000)}
 function durationHours(label){var m=String(label).match(/[0-9]+/);return m?Number(m[0]):0}
@@ -383,7 +383,7 @@ async function loadPublicCatalog(){
   var result=await db.rpc("get_public_catalog");
   if(result.error)throw result.error;
   var payload=result.data||{},rows=Array.isArray(payload.units)?payload.units:[];
-  RENTAL_WINDOWS=Array.isArray(payload.rentals)?payload.rentals:[];
+  RENTAL_WINDOWS=Array.isArray(payload.rentals)?payload.rentals.map(function(r){return Object.assign({},r,{status:r.status||'reserved'})}):[];
   UNITS=rows.map(function(row){
    var template=UNIT_TEMPLATES.find(function(t){return t.name===row.product_name})||null;
    var connectors=Array.isArray(row.connectors)?row.connectors:[];
@@ -397,7 +397,7 @@ async function loadPublicCatalog(){
   console.error("Gagal memuat katalog Supabase:",err);UNITS=[];render();
  }
 }
-loadPublicCatalog();setInterval(loadPublicCatalog,60000);
+loadPublicCatalog();setInterval(loadPublicCatalog,15000);window.addEventListener('focus',loadPublicCatalog);document.addEventListener('visibilitychange',function(){if(!document.hidden)loadPublicCatalog()});
 var CUR=null,DU=-1;
 function order(id){CUR=UNITS.filter(function(x){return x.id==id})[0];DU=-1;
  if(!CUR||!unitCanRent(CUR)){open_('<button class="x" data-c="1">✕</button><h2>Unit belum tersedia</h2><p>Unit ini belum dapat dipesan karena status operasional atau tarifnya belum memenuhi syarat.</p>');return}
