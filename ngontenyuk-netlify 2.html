@@ -1194,6 +1194,18 @@
     .staff-pin-submit:disabled{opacity:.6;cursor:wait}.staff-pin-cancel{margin-top:12px;border:0;background:transparent;color:#697386;font-weight:600;cursor:pointer;padding:8px}
     .staff-pin-message{min-height:18px;margin-top:10px!important;color:#c0394b!important;font-size:12px!important}
 
+    /* Compact information modal opened from the top navigation */
+    .info-modal{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,16,39,.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .info-modal.show{display:flex}
+    .info-modal-card{width:min(100%,720px);max-height:min(82vh,760px);overflow:auto;padding:26px;border:1px solid rgba(255,255,255,.8);border-radius:24px;background:rgba(255,255,255,.97);box-shadow:0 24px 80px rgba(22,15,55,.24)}
+    .info-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .info-modal-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.4px}
+    .info-modal-head p{margin:6px 0 0;color:var(--ink2);font-size:13.5px;line-height:1.5}
+    .info-modal-close{flex:0 0 36px;width:36px;height:36px;border:0;border-radius:12px;background:#f1edfb;color:var(--pu);font-size:22px;cursor:pointer}
+    .info-modal-body .syarat-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    .info-modal-body .syarat-card{padding:15px;border-radius:16px}
+    .info-modal-body .faq-list{gap:9px}
+    @media(max-width:640px){.info-modal{padding:10px}.info-modal-card{padding:19px 15px;border-radius:20px;max-height:86vh}.info-modal-head h2{font-size:20px}.info-modal-head p{font-size:12px}.info-modal-body .syarat-grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -1213,6 +1225,9 @@
           </svg>
           Katalog
         </a>
+        <a href="#" data-info="tentang">Tentang</a>
+        <a href="#" data-info="syarat">Syarat Sewa</a>
+        <a href="#" data-info="faq">Pertanyaan Umum</a>
         <a id="navKontak" href="https://wa.me/6285786203477" target="_blank" rel="noopener">Kontak</a>
       </nav>
 
@@ -1343,6 +1358,17 @@
         <div id="rvm" style="font-size:13px;font-weight:700;color:var(--pu)"></div>
       </div>
     </section>
+
+    <!-- Navigation information modal -->
+    <div class="info-modal" id="infoModal" aria-hidden="true">
+      <section class="info-modal-card" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+        <div class="info-modal-head">
+          <div><h2 id="infoModalTitle">Informasi</h2><p id="infoModalLead"></p></div>
+          <button class="info-modal-close" id="infoModalClose" type="button" aria-label="Tutup">×</button>
+        </div>
+        <div class="info-modal-body" id="infoModalBody"></div>
+      </section>
+    </div>
 
     <!-- Footer -->
     <footer class="site-footer">
@@ -2045,6 +2071,48 @@
         link.classList.add("active");
       });
     });
+
+    // Top navigation information popups
+    var infoModal = $("infoModal");
+    function closeInfoModal() {
+      infoModal.classList.remove("show");
+      infoModal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+    function openInfoModal(type) {
+      var title = "", lead = "", body = "";
+      if (type === "tentang") {
+        title = "Tentang NgontenYuk.co";
+        lead = "Layanan sewa mikrofon wireless praktis untuk kebutuhan konten kreator, tugas kuliah, liputan kampus, dan acara organisasi di area Semarang / Undip.";
+        body = '<div class="syarat-card"><b>Sewa alat konten jadi lebih praktis</b><p>NgontenYuk.co menyediakan pilihan mikrofon wireless yang bisa disewa sesuai kebutuhan, dengan proses pemesanan dan titik temu yang mudah.</p></div>';
+      } else if (type === "syarat") {
+        title = "Syarat Sewa";
+        lead = "Beberapa ketentuan yang perlu disiapkan sebelum mengambil unit.";
+        body = '<div class="syarat-grid">' + SYARAT.map(function(s){return '<div class="syarat-card"><span class="num-badge">'+s.n+'</span><b>'+s.t+'</b><p>'+s.d+'</p></div>';}).join("") + '</div>';
+      } else if (type === "faq") {
+        title = "Pertanyaan Umum";
+        lead = "Klik pertanyaan untuk melihat informasi sebelum melakukan pemesanan.";
+        body = '<div class="faq-list">' + FAQS.map(function(item,idx){return '<div class="faq-acc'+(idx===0?' open':'')+'"><button type="button" class="faq-q" data-modal-faq="'+idx+'"><span>'+item.q+'</span><span class="chev">▾</span></button><div class="faq-a">'+item.a+'</div></div>';}).join("") + '</div>';
+      }
+      $("infoModalTitle").textContent = title;
+      $("infoModalLead").textContent = lead;
+      $("infoModalBody").innerHTML = body;
+      infoModal.classList.add("show");
+      infoModal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+    document.querySelectorAll(".nav-pill a[data-info]").forEach(function(link){
+      link.addEventListener("click",function(event){event.preventDefault();openInfoModal(link.dataset.info);});
+    });
+    $("infoModalClose").addEventListener("click",closeInfoModal);
+    infoModal.addEventListener("click",function(event){if(event.target===infoModal)closeInfoModal();});
+    $("infoModalBody").addEventListener("click",function(event){
+      var button=event.target.closest("[data-modal-faq]");
+      if(!button)return;
+      var item=button.closest(".faq-acc");
+      item.classList.toggle("open");
+    });
+    document.addEventListener("keydown",function(event){if(event.key==="Escape"&&infoModal.classList.contains("show"))closeInfoModal();});
 
     // Customer Reviews
     var SEED = [
