@@ -1144,7 +1144,7 @@
       .faq-q span.chev { flex: none; }
       .faq-a { padding: 0 13px; font-size: 12px; line-height: 1.5; }
       .faq-acc.open .faq-a { max-height: 360px; padding: 0 13px 12px; }
-      .rv-list { grid-template-columns: 1fr; gap: 8px; margin-bottom: 13px; }
+      .rv-list { grid-template-columns: none; grid-template-rows: repeat(2, minmax(0, auto)); grid-auto-flow: column; grid-auto-columns: minmax(240px, 82vw); gap: 8px; margin-bottom: 13px; }
       .rv-card { padding: 13px 14px; border-radius: 15px; }
       .rv-stars { font-size: 13px; letter-spacing: 1.5px; }
       .rv-card p { margin: 6px 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
