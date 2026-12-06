@@ -92,7 +92,8 @@ import { jsPDF } from 'https://esm.sh/jspdf@2.5.2';
 const db=createClient('https://tyuylxmourtnajdireuc.supabase.co','sb_publishable_D7uAlushPHuOyDSE0B1njg_JO0n1Cvl');
 const $=id=>document.getElementById(id);
 let user=null,profile=null,products=[],units=[],rates=[],selected=null,selectedUnits=[],quote=0,created=[],conflictingUnitIds=new Set(),availabilityError=null,availabilityRequest=0;
-const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);\nfunction durationLabel(hours){const h=Number(hours)||0;return h>=24&&h%24===0?(h/24)+' hari':h+' jam';}
+const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n)||0);
+function durationLabel(hours){const h=Number(hours)||0;return h>=24&&h%24===0?(h/24)+' hari':h+' jam';}
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function message(s,type='info'){const e=$('msg');e.textContent=s;e.className='notice'+(type==='error'?' error':type==='success'?' success':'');}
 function clearMessage(){$('msg').classList.add('hidden');}
