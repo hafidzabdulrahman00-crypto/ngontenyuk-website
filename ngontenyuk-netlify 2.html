@@ -562,6 +562,17 @@
       color: var(--ink2);
     }
 
+    .rental-return-estimate {
+      margin: 0 0 12px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.10);
+      color: #9a6700;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
     .spec-pills {
       display: flex;
       flex-wrap: wrap;
@@ -1587,6 +1598,23 @@
       }
     ];
 
+    function rentalRemainingLabel(rental) {
+      if (!rental || !rental.end_at) return "";
+      var now = Date.now();
+      var startMs = new Date(rental.start_at).getTime();
+      var endMs = new Date(rental.end_at).getTime();
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= now) return "";
+      var totalHours = Math.ceil((endMs - now) / 3600000);
+      var days = Math.floor(totalHours / 24);
+      var hours = totalHours % 24;
+      var isStarted = startMs <= now;
+      var prefix = isStarted
+        ? "Sedang disewa · kembali dalam "
+        : "Sudah dipesan · selesai dalam ";
+      if (days > 0) return prefix + days + " hari" + (hours ? " " + hours + " jam" : "");
+      return prefix + totalHours + " jam";
+    }
+
     async function loadLiveCatalog() {
       try {
         var response = await fetch(SUPABASE_URL + "/rest/v1/rpc/get_public_catalog", {
@@ -1606,11 +1634,40 @@
           var unitNo = String(item.unit_code || "").split("-").pop();
           var isAvailable = item.operational_status === "available" && item.condition !== "damaged";
           var now = Date.now();
+          var unitRentals = rentals.filter(function (r) {
+            var startMs = new Date(r.start_at).getTime();
+            var endMs = new Date(r.end_at).getTime();
+            return r.unit_id === item.unit_id &&
+              ["reserved", "confirmed", "ongoing"].indexOf(r.status) !== -1 &&
+              Number.isFinite(startMs) &&
+              Number.isFinite(endMs) &&
+              endMs > now;
+          }).sort(function (a, b) {
+            return new Date(a.start_at).getTime() - new Date(b.start_at).getTime();
+          });
+          var rentalWindow = unitRentals.find(function (r) {
+            return new Date(r.start_at).getTime() <= now;
+          }) || unitRentals[0] || null;
+          if (rentalWindow) {
+            var windowEndMs = new Date(rentalWindow.end_at).getTime();
+            unitRentals.forEach(function (r) {
+              var startMs = new Date(r.start_at).getTime();
+              var endMs = new Date(r.end_at).getTime();
+              if (startMs <= windowEndMs && endMs > windowEndMs) windowEndMs = endMs;
+            });
+            rentalWindow = {
+              start_at: rentalWindow.start_at,
+              end_at: new Date(windowEndMs).toISOString()
+            };
+          }
           var occupiedNow = rentals.some(function (r) {
-            return r.unit_id === item.unit_id && new Date(r.start_at).getTime() <= now && new Date(r.end_at).getTime() > now;
+            return r.unit_id === item.unit_id &&
+              new Date(r.start_at).getTime() <= now &&
+              new Date(r.end_at).getTime() > now;
           });
           return Object.assign({}, template, {
             id: item.unit_id,
+            rentalWindow: rentalWindow,
             productId: item.product_id,
             unitCode: item.unit_code,
             name: item.product_name,
@@ -1716,6 +1773,7 @@
 
       $("grid").innerHTML = list.map(function (u, cardIndex) {
         var ok = u.status === "ok";
+        var returnEstimate = rentalRemainingLabel(u.rentalWindow);
         var mainPhoto = u.photos[0];
         var fallbackTxt = u.name + " (" + mainPhoto + ")";
         var icoStar = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>';
@@ -1740,6 +1798,7 @@
               '<img class="real-photo" src="' + getPhotoSrc(mainPhoto, fallbackTxt) + '" alt="' + u.name + '" loading="' + (cardIndex < 2 ? 'eager' : 'lazy') + '" fetchpriority="' + (cardIndex < 2 ? 'high' : 'auto') + '" decoding="async" onerror="onPhotoError(this,\'' + mainPhoto + '\',\'' + fallbackTxt + '\')">' +
               (u.photos.length > 1 ? '<span class="photo-count-pill">' + u.photos.length + ' Foto Asli</span>' : '') +
             '</div>' +
+            (returnEstimate ? '<div class="rental-return-estimate">' + returnEstimate + '</div>' : '') +
             '<p class="card-sub">' + u.desc + (u.recommended ? ' · ' + u.brand : '') + '</p>' +
             '<div class="spec-pills">' +
               '<span>' + icoSignal + ' Wireless</span>' +
