@@ -120,6 +120,12 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
 @media(prefers-reduced-motion:reduce){.chart-bar{animation:none}}
 @media(max-width:560px){.capital-tracker-panel{grid-template-columns:1fr;gap:16px;padding:16px}.capital-ring{width:142px;height:142px}.capital-tracker-values{gap:10px}}
 
+
+.sankey-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#fbf9ff);padding:12px}
+.sankey-svg{display:block;width:100%;min-width:650px;height:auto}
+.sankey-empty{padding:28px;text-align:center;color:var(--muted);background:#faf8fd;border-radius:12px}
+.report-period-note{font-size:12px;color:var(--muted);margin-top:8px}
+@media(max-width:760px){.report-period-grid{grid-template-columns:1fr 1fr}.sankey-wrap{padding:6px}}
 </style>
 </head>
 <body>
@@ -268,12 +274,13 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
    <div class="panel"><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama</th><th>Rating</th><th>Komentar</th><th>Status & aksi</th></tr></thead><tbody id="reviewRows"><tr><td colspan="5">Memuat data…</td></tr></tbody></table></div></div>
   </section>
   <section id="page-reports" class="page hidden">
-   <div class="page-head"><div><h2>Laporan keuangan</h2><p>Arus kas dari pembayaran lunas dikurangi pengeluaran tercatat.</p></div><button class="btn secondary" id="reportRefresh">Muat ulang</button></div>
-   <div class="panel"><div class="form-grid"><div class="field"><label for="reportStart">Dari tanggal</label><input id="reportStart" type="date"></div><div class="field"><label for="reportEnd">Sampai tanggal</label><input id="reportEnd" type="date"></div></div><div class="actions"><button class="btn" id="reportApply" type="button">Terapkan periode</button><button class="btn ghost" id="reportCsv" type="button">Ekspor CSV</button></div><div id="reportMsg" class="notice hidden"></div></div>
-   <div class="stats"><div class="stat"><span>Penerimaan terkonfirmasi</span><strong id="reportIncome">—</strong></div><div class="stat"><span>Pengeluaran</span><strong id="reportExpense">—</strong></div><div class="stat"><span>Arus kas bersih</span><strong id="reportNet">—</strong></div><div class="stat"><span>Pembayaran lunas</span><strong id="reportPayments">—</strong></div></div>
-   <div class="panel"><h3>Catat pengeluaran</h3><form id="expenseForm"><div class="form-grid"><div class="field"><label for="expenseDescription">Keterangan</label><input id="expenseDescription" required maxlength="160" placeholder="Contoh: pembelian kabel mic"></div><div class="field"><label for="expenseCategory">Kategori</label><select id="expenseCategory"><option>Operasional</option><option>Perawatan</option><option>Transportasi</option><option>Pembelian aset</option><option>Lainnya</option></select></div><div class="field"><label for="expenseAmount">Nominal (Rp)</label><input id="expenseAmount" type="number" min="1" step="1" required></div><div class="field"><label for="expenseDate">Tanggal</label><input id="expenseDate" type="date" required></div></div><div class="actions"><button class="btn" type="submit">Simpan pengeluaran</button></div></form></div>
+   <div class="page-head"><div><h2>Analisis keuangan</h2><p>Arus kas dari penerimaan rental yang lunas, tidak termasuk uang jaminan.</p></div><button class="btn secondary" id="reportRefresh">Muat ulang</button></div>
+   <div class="panel"><h3>Periode laporan</h3><div class="form-grid report-period-grid"><div class="field"><label for="reportRange">Rentang</label><select id="reportRange"><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option><option value="12">12 bulan</option></select></div><div class="field"><label for="reportMonth">Bulan akhir</label><input id="reportMonth" type="month"></div></div><div class="form-grid" style="margin-top:12px"><div class="field"><label for="reportStart">Mulai</label><input id="reportStart" type="date" readonly></div><div class="field"><label for="reportEnd">Sampai</label><input id="reportEnd" type="date" readonly></div></div><div class="actions"><button class="btn" id="reportApply" type="button">Terapkan periode</button><button class="btn ghost" id="reportCsv" type="button">Ekspor CSV</button></div><p class="report-period-note" id="reportPeriodNote">Pilih periode untuk melihat laporan historis.</p><div id="reportMsg" class="notice hidden"></div></div>
+   <div class="stats"><div class="stat"><span>Penerimaan rental lunas</span><strong id="reportIncome">—</strong></div><div class="stat"><span>Pengeluaran tercatat</span><strong id="reportExpense">—</strong></div><div class="stat"><span>Arus kas bersih</span><strong id="reportNet">—</strong></div><div class="stat"><span>Transaksi penerimaan</span><strong id="reportPayments">—</strong></div></div>
+   <div class="panel"><h3>Diagram Sankey · Aliran uang</h3><p class="report-period-note">Memperlihatkan penerimaan rental yang mengalir ke kategori pengeluaran dan sisa kas periode ini.</p><div class="sankey-wrap" id="reportSankey"><div class="sankey-empty">Pilih periode untuk memuat diagram.</div></div><p class="report-period-note" id="reportSankeyNote"></p></div>
+   <div class="panel"><h3>Catat pengeluaran</h3><form id="expenseForm"><div class="form-grid"><div class="field"><label for="expenseDescription">Keterangan</label><input id="expenseDescription" required maxlength="160" placeholder="Contoh: pembelian kabel mic"></div><div class="field"><label for="expenseCategory">Kategori</label><select id="expenseCategory"><option>Operasional</option><option>Perawatan</option><option>Transportasi</option><option>Pembelian aset</option><option>Marketing</option><option>Administrasi</option><option>Lainnya</option></select></div><div class="field"><label for="expenseAmount">Nominal (Rp)</label><input id="expenseAmount" type="number" min="1" step="1" required></div><div class="field"><label for="expenseDate">Tanggal</label><input id="expenseDate" type="date" required></div></div><div class="actions"><button class="btn" type="submit">Simpan pengeluaran</button></div></form></div>
    <div class="panel"><h3>Riwayat pengeluaran</h3><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody id="expenseRows"><tr><td colspan="4">Pilih periode laporan.</td></tr></tbody></table></div></div>
-   <div class="panel"><h3>Rincian penerimaan</h3><div class="table-wrap"><table><thead><tr><th>Tanggal lunas</th><th>Rental</th><th>Nominal</th><th>Metode</th></tr></thead><tbody id="incomeRows"><tr><td colspan="4">Pilih periode laporan.</td></tr></tbody></table></div></div>
+   <div class="panel"><h3>Rincian penerimaan rental</h3><div class="table-wrap"><table><thead><tr><th>Tanggal lunas</th><th>Rental</th><th>Nominal</th><th>Metode</th></tr></thead><tbody id="incomeRows"><tr><td colspan="4">Pilih periode laporan.</td></tr></tbody></table></div></div>
   </section>
   <section id="page-stock" class="page hidden">
    <div class="page-head"><div><h2>Tambah stok</h2><p>Tambahkan unit pada produk yang sudah terdaftar. Kode unit dibuat otomatis.</p></div></div>
@@ -352,7 +359,7 @@ function resetWorkspace(){
  $('stockForm').reset();$('stockQty').value=1;$('stockCost').value=0;
  $('productForm').reset();$('productCategory').value='Wireless Microphone';$('initialQty').value=1;$('initialCost').value=0;
  const today=new Date(),monthStart=new Date(today.getFullYear(),today.getMonth(),1);
- $('reportStart').value=reportLocalDate(monthStart);$('reportEnd').value=reportLocalDate(today);$('expenseDate').value=reportLocalDate(today);
+ $('reportMonth').value=reportLocalDate(today).slice(0,7);$('reportRange').value='1';syncReportPeriod();$('expenseDate').value=reportLocalDate(today);
  $('expenseForm').reset();$('expenseDate').value=reportLocalDate(today);reportCache={income:[],expenses:[],period:null};
 
  ['globalMsg','stockMsg','productMsg','loginMsg'].forEach(clearMsg);
@@ -610,13 +617,32 @@ async function loadReviews(){
  }).join('')||'<tr><td colspan="5" class="empty">Belum ada review masuk.</td></tr>';
 }
 function reportLocalDate(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
-function reportPeriod(){const start=$('reportStart').value,end=$('reportEnd').value;if(!start||!end||start>end)throw new Error('Periode tanggal laporan tidak valid.');const from=new Date(start+'T00:00:00'),until=new Date(end+'T00:00:00');until.setDate(until.getDate()+1);return {start:from.toISOString(),end:until.toISOString(),startLabel:start,endLabel:end};}
+function syncReportPeriod(){const endMonth=$('reportMonth').value;if(!endMonth)return;const [year,month]=endMonth.split('-').map(Number),span=Number($('reportRange').value||1);const startDate=new Date(year,month-1-(span-1),1),endDate=new Date(year,month,0);$('reportStart').value=reportLocalDate(startDate);$('reportEnd').value=reportLocalDate(endDate);$('reportPeriodNote').textContent='Menampilkan '+span+' bulan: '+$('reportStart').value+' sampai '+$('reportEnd').value+'. Bulan akhir dapat diganti untuk membuka laporan sebelumnya.';}
+function reportPeriod(){syncReportPeriod();const start=$('reportStart').value,end=$('reportEnd').value;if(!start||!end||start>end)throw new Error('Periode laporan tidak valid.');const from=new Date(start+'T00:00:00'),until=new Date(end+'T00:00:00');until.setDate(until.getDate()+1);return {start:from.toISOString(),end:until.toISOString(),startLabel:start,endLabel:end};}
 let reportCache={income:[],expenses:[],period:null};
+function renderReportSankey(income,expense,expenses){
+ const totals={};(expenses||[]).forEach(x=>{const k=x.category||'Lainnya';totals[k]=(totals[k]||0)+Number(x.amount||0);});
+ const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]);const positiveNet=Math.max(0,income-expense);const totalFlow=income;
+ const note=$('reportSankeyNote');const host=$('reportSankey');
+ if(!income&&!expense){host.innerHTML='<div class="sankey-empty">Belum ada penerimaan rental lunas atau pengeluaran pada periode ini.</div>';note.textContent='Diagram akan terbentuk setelah transaksi tercatat.';return;}
+ if(income<=0){host.innerHTML='<div class="sankey-empty">Ada pengeluaran, tetapi belum ada penerimaan rental lunas pada periode ini. Aliran belum dapat diseimbangkan tanpa data saldo awal atau sumber dana lain.</div>';note.textContent='Pengeluaran: '+rupiah(expense);return;}
+ const displayEntries=entries.length?entries:[['Belum ada pengeluaran',0]];
+ const visibleExpense=Math.min(expense,income),factor=expense>0?visibleExpense/expense:0;
+ const flows=displayEntries.map(([name,value])=>({name,value:value*factor,actual:value})).filter(x=>x.value>0.01);
+ if(positiveNet>0)flows.push({name:'Sisa kas periode',value:positiveNet,actual:positiveNet});
+ const height=Math.max(220,flows.length*62+50),width=820,top=24,usable=height-48,scale=usable/Math.max(income,0.0001);
+ let y=top;const leftH=income*scale;let paths='',rightNodes='',labels='';
+ flows.forEach((f,i)=>{const h=Math.max(2,f.value*scale),y1=y;const midY=y1+h/2;const color=['#8055d6','#3f86c6','#d58a36','#279b78','#bd6b9f','#82934a'][i%6];paths+='<path d="M 34 '+(top+leftH/2)+' C 230 '+(top+leftH/2)+', 320 '+midY+', 535 '+midY+'" fill="none" stroke="'+color+'" stroke-opacity=".27" stroke-width="'+h+'" stroke-linecap="butt"/>';rightNodes+='<rect x="535" y="'+y1+'" width="18" height="'+h+'" rx="4" fill="'+color+'"/>';labels+='<text x="570" y="'+(midY-5)+'" font-size="13" font-weight="700" fill="#302444">'+safe(f.name)+'</text><text x="570" y="'+(midY+14)+'" font-size="12" fill="#77718a">'+rupiah(f.actual)+'</text>';y+=h+8;});
+ const svg='<svg class="sankey-svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Diagram aliran penerimaan rental ke pengeluaran dan sisa kas"><rect x="16" y="'+top+'" width="18" height="'+leftH+'" rx="5" fill="#279b78"/>'+paths+rightNodes+'<text x="48" y="'+(top+leftH/2-7)+'" font-size="14" font-weight="700" fill="#302444">Penerimaan rental</text><text x="48" y="'+(top+leftH/2+14)+'" font-size="12" fill="#77718a">'+rupiah(income)+'</text>'+labels+'</svg>';
+ host.innerHTML=svg;
+ if(expense>income)note.textContent='Pengeluaran melebihi penerimaan sebesar '+rupiah(expense-income)+'. Diagram membatasi lebar aliran ke nilai penerimaan; sumber saldo awal/pendanaan lain belum dicatat.';
+ else note.textContent='Total pengeluaran '+rupiah(expense)+' · Sisa setelah pengeluaran '+rupiah(positiveNet)+'. Ini adalah arus kas bersih periode, bukan otomatis laba akuntansi.';
+}
 async function loadReports(){
  if(!['owner','admin'].includes(currentProfile?.role))throw new Error('Laporan hanya dapat diakses Owner/Admin.');
  const period=reportPeriod();
  const [p,e]=await Promise.all([
-  db.from('payments').select('id,rental_id,amount,payment_method,paid_at,rentals(rental_code,customers(name))').eq('payment_status','paid').not('paid_at','is',null).gte('paid_at',period.start).lt('paid_at',period.end).order('paid_at',{ascending:false}).limit(1000),
+  db.from('payments').select('id,rental_id,amount,payment_type,payment_method,paid_at,rentals(rental_code,customers(name))').eq('payment_type','rental').eq('payment_status','paid').not('paid_at','is',null).gte('paid_at',period.start).lt('paid_at',period.end).order('paid_at',{ascending:false}).limit(1000),
   db.from('expenses').select('id,description,category,amount,expense_date,created_at').gte('expense_date',period.startLabel).lte('expense_date',period.endLabel).order('expense_date',{ascending:false}).limit(1000)
  ]);
  if(p.error)throw p.error;if(e.error)throw e.error;
@@ -625,6 +651,8 @@ async function loadReports(){
  $('reportIncome').textContent=rupiah(income);$('reportExpense').textContent=rupiah(expense);$('reportNet').textContent=rupiah(income-expense);$('reportNet').style.color=income-expense<0?'#c03952':'#198754';$('reportPayments').textContent=String(reportCache.income.length);
  $('expenseRows').innerHTML=reportCache.expenses.map(x=>'<tr><td>'+safe(x.expense_date)+'</td><td>'+safe(x.category||'Lainnya')+'</td><td>'+safe(x.description)+'</td><td>'+rupiah(x.amount)+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">Tidak ada pengeluaran pada periode ini.</td></tr>';
  $('incomeRows').innerHTML=reportCache.income.map(x=>'<tr><td>'+new Date(x.paid_at).toLocaleString('id-ID')+'</td><td>'+safe(x.rentals?.rental_code||'—')+'<br><span class="hint">'+safe(x.rentals?.customers?.name||'—')+'</span></td><td>'+rupiah(x.amount)+'</td><td>'+safe(paymentMethodLabel(x.payment_method))+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">Belum ada penerimaan terkonfirmasi.</td></tr>';
+ renderReportSankey(income,expense,reportCache.expenses);
+
 }
 function exportReportCsv(){if(!reportCache.period){showMsg('reportMsg','Muat laporan terlebih dahulu sebelum ekspor.','error');return;}const rows=[['Jenis','Tanggal','Referensi','Kategori/Metode','Nominal']];reportCache.income.forEach(x=>rows.push(['Penerimaan',x.paid_at,x.rentals?.rental_code||'',x.payment_method||'',Number(x.amount||0)]));reportCache.expenses.forEach(x=>rows.push(['Pengeluaran',x.expense_date,x.description||'',x.category||'',Number(x.amount||0)]));const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ngontenyuk-laporan-'+reportCache.period.startLabel+'-'+reportCache.period.endLabel+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function paymentStatusLabel(status){
@@ -881,6 +909,7 @@ db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(sessio
 $('refreshBtn').addEventListener('click',refresh);$('inventoryRefresh').addEventListener('click',refresh);$('rentalRefresh').addEventListener('click',refresh);$('paymentRefresh').addEventListener('click',refresh);
 $('reviewRefresh').addEventListener('click',()=>loadReviews().catch(err=>showMsg('globalMsg','Gagal memuat review: '+(err.message||'Kesalahan tidak diketahui.'),'error')));
 $('reportRefresh').addEventListener('click',()=>loadReports().catch(err=>showMsg('reportMsg',err.message||'Laporan gagal dimuat.','error')));
+$('reportRange').addEventListener('change',()=>{syncReportPeriod();});$('reportMonth').addEventListener('change',()=>{syncReportPeriod();});
 $('reportApply').addEventListener('click',()=>loadReports().catch(err=>showMsg('reportMsg',err.message||'Laporan gagal dimuat.','error')));
 $('reportCsv').addEventListener('click',exportReportCsv);
 $('expenseForm').addEventListener('submit',async e=>{
