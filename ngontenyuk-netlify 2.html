@@ -1620,20 +1620,33 @@
     ];
 
     function rentalRemainingLabel(rental) {
-      if (!rental || !rental.end_at) return "";
+      if (!rental || !rental.start_at || !rental.end_at) return "";
       var now = Date.now();
       var startMs = new Date(rental.start_at).getTime();
       var endMs = new Date(rental.end_at).getTime();
       if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= now) return "";
-      var totalHours = Math.ceil((endMs - now) / 3600000);
-      var days = Math.floor(totalHours / 24);
-      var hours = totalHours % 24;
       var isStarted = startMs <= now;
-      var prefix = isStarted
-        ? "Sedang disewa · kembali dalam "
-        : "Sudah dipesan · selesai dalam ";
-      if (days > 0) return prefix + days + " hari" + (hours ? " " + hours + " jam" : "");
-      return prefix + totalHours + " jam";
+      var formatDate = function (value) {
+        return new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(new Date(value));
+      };
+      var formatTime = function (value) {
+        return new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23"
+        }).format(new Date(value));
+      };
+      var title = isStarted ? "Sedang disewa" : "Sudah dipesan";
+      var startLabel = formatDate(rental.start_at) + " · " + formatTime(rental.start_at);
+      var endLabel = formatDate(rental.end_at) + " · " + formatTime(rental.end_at);
+      return '<strong>' + title + '</strong><br>Mulai: ' + startLabel + '<br>Sampai: ' + endLabel;
     }
 
     async function loadLiveCatalog() {
