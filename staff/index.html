@@ -170,7 +170,7 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
    </div>
    <section class="panel capital-tracker-panel" aria-labelledby="capitalTrackerTitle">
     <div class="capital-tracker-copy">
-     <div class="panel-heading"><div><h3 id="capitalTrackerTitle">Perjalanan Pengembalian Modal</h3><p>Akumulasi pembayaran rental lunas dibandingkan total modal awal 4 unit microphone</p></div><span class="dashboard-period">TARGET MODAL</span></div>
+     <div class="panel-heading"><div><h3 id="capitalTrackerTitle">Perjalanan Pengembalian Modal</h3><p>Akumulasi pembayaran rental lunas dibandingkan total modal seluruh unit inventaris</p></div><span class="dashboard-period">TARGET MODAL</span></div>
      <div class="capital-tracker-values">
       <div><small>Revenue rental terkumpul</small><strong id="capitalRevenue">—</strong></div>
       <div><small>Sisa menuju target</small><strong id="capitalRemaining">—</strong></div>
@@ -377,7 +377,7 @@ async function loadProfile(user,token){
 async function loadData(token=sessionRenderToken){
  const [p,u,r]=await Promise.all([
   db.from('products').select('id,name,brand,unit_prefix,connectors,is_active').order('name'),
-  db.from('units').select('id,unit_code,product_id,connectors,condition,operational_status,notes,created_at,products(name,is_active)').order('created_at',{ascending:false}),
+  db.from('units').select('id,unit_code,product_id,connectors,condition,operational_status,notes,purchase_cost,created_at,products(name,is_active)').order('created_at',{ascending:false}),
   db.from('product_rates').select('product_id,duration_hours,price').eq('is_active',true)
  ]);
  if(p.error) throw p.error;if(u.error) throw u.error;if(r.error) throw r.error;
@@ -690,10 +690,10 @@ function updateDiscountQuote(){
  $('discountQuote').textContent='Harga awal '+rupiah(base)+' · Diskon saat ini '+rupiah(rental.discount_amount||0)+' · Diskon baru '+rupiah(discount)+' · Tagihan setelah diskon '+rupiah(due)+' · Pembayaran lunas/menunggu '+rupiah(totals.paid+totals.pending)+'.';
  $('discountAmount').max=String(base);
 }
-const CAPITAL_TARGET_RUPIAH=1620000; // Modal awal 4 unit: Hollyland 700k + TNW 340k + 2 Mixio 290k.
+function capitalTargetRupiah(){return unitsCache.reduce((total,unit)=>total+Math.max(0,Number(unit.purchase_cost)||0),0);}
 let capitalAnimationFrame=0;
 function animateCapitalTracker(revenue){
- const target=CAPITAL_TARGET_RUPIAH;
+ const target=capitalTargetRupiah();
  const collected=Math.max(0,Number(revenue)||0);
  const ratio=target>0?collected/target:0;
  const ringTarget=Math.max(0,Math.min(100,ratio*100));
@@ -717,12 +717,14 @@ function animateCapitalTracker(revenue){
  paint(0);capitalAnimationFrame=requestAnimationFrame(tick);
 }
 function renderCapitalTracker(revenue){
- const collected=Math.max(0,Number(revenue)||0);
+ const collected=Math.max(0,Number(revenue)||0),target=capitalTargetRupiah();
  animateCapitalTracker(collected);
- $('capitalTargetLabel').textContent='Target '+rupiah(CAPITAL_TARGET_RUPIAH);
- $('capitalTrackerNote').textContent=collected>=CAPITAL_TARGET_RUPIAH
-  ?'Target modal awal sudah tercapai. Revenue berikutnya merupakan pendapatan setelah pemulihan modal, sebelum biaya operasional.'
-  :'Progres dihitung dari pembayaran rental berstatus lunas; belum dikurangi biaya operasional.';
+ $('capitalTargetLabel').textContent='Target '+rupiah(target);
+ $('capitalTrackerNote').textContent=target<=0
+  ?'Isi modal per unit pada menu Tambah stok agar target pengembalian modal dapat dihitung.'
+  :collected>=target
+   ?'Target modal inventaris saat ini sudah tercapai. Revenue berikutnya merupakan pendapatan setelah pemulihan modal, sebelum biaya operasional.'
+   :'Target dihitung otomatis dari total modal pembelian seluruh unit. Progres memakai pembayaran rental lunas dan belum dikurangi biaya operasional.';
 }
 async function loadPayments(token=sessionRenderToken){
  const {data,error}=await db.from('payments')
