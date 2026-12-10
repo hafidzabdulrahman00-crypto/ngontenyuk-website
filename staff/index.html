@@ -91,6 +91,19 @@ body{background:radial-gradient(ellipse at 88% 0%,#eee5ff 0,transparent 34%),#f8
 .text-link{border:0;background:transparent;color:#7136D9;font-size:11px;font-weight:700;cursor:pointer;padding:5px}
 .dashboard-inventory-panel{margin-top:14px}
 .dashboard-inventory-panel .panel-heading{margin-bottom:8px}
+.rental-analytics-panel{margin-top:14px}
+.rental-analytics-grid{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);gap:24px;align-items:center}
+.rental-pie{width:min(220px,100%);aspect-ratio:1;border-radius:50%;margin:auto;border:5px solid #fff;box-shadow:0 6px 22px rgba(53,16,120,.12)}
+.rental-legend{display:grid;gap:10px}
+.rental-legend-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:10px 12px;border:1px solid #f0ebf7;border-radius:10px;background:#fff}
+.rental-legend-name{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;color:#35205d}
+.rental-legend-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.rental-legend-count{font-size:12px;font-weight:800;color:#30204e}
+.rental-legend-percent{font-size:11px;color:#897f9b;min-width:44px;text-align:right}
+.rental-analytics-status{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #f0ebf7}
+.rental-status-chip{background:#f7f3ff;border-radius:9px;padding:8px 11px;font-size:11px;color:#6c5b83}
+.rental-status-chip b{color:#35205d;font-size:13px;margin-right:4px}
+@media(max-width:620px){.rental-analytics-grid{grid-template-columns:1fr;gap:16px}.rental-pie{width:190px}.rental-legend-row{gap:8px;padding:9px}.rental-legend-name{font-size:11px}}
 @media(max-width:900px){.shell{padding:10px}.layout{grid-template-columns:1fr}.side{min-height:0;display:flex;overflow:auto;gap:4px;padding:8px}.side:before{display:none}.nav{flex:0 0 auto;width:auto}.nav small{display:none}.content{padding:0 16px 18px}.dashboard-toolbar{margin:0 -16px 18px;padding:0 16px}.dashboard-grid{grid-template-columns:1fr}.dashboard-chart-panel,.dashboard-transactions{min-height:0}}
 @media(max-width:560px){.shell{padding:0}.layout{border-radius:0;min-height:100vh}.content{padding:0 12px 16px}.dashboard-toolbar{margin:0 -12px 14px;padding:0 12px;height:52px}.dashboard-search{width:78%}.dashboard-heading h2{font-size:22px}.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dashboard-stats .stat{min-height:124px;padding:12px}.dashboard-stats .stat strong{font-size:25px}.panel{padding:14px}.recent-transaction{grid-template-columns:minmax(0,1fr) auto;gap:7px}.recent-amount{grid-column:1/-1;text-align:right}}
 
@@ -183,6 +196,11 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
      </div>
      <b id="capitalTargetLabel">Target Rp1.620.000</b>
     </div>
+   </section>
+   <section class="panel rental-analytics-panel" aria-labelledby="rentalAnalyticsTitle">
+    <div class="panel-heading"><div><h3 id="rentalAnalyticsTitle">Distribusi Penyewaan Produk</h3><p>Jumlah transaksi rental yang sudah selesai, dihitung satu kali per rental</p></div><select id="rentalAnalyticsPeriod" class="dashboard-period-select" aria-label="Periode analitik penyewaan"><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="all" selected>Seluruh waktu</option></select></div>
+    <div class="rental-analytics-grid"><div id="rentalAnalyticsPie" class="rental-pie" role="img" aria-label="Diagram distribusi penyewaan produk"></div><div id="rentalAnalyticsLegend" class="rental-legend"><div class="chart-empty">Memuat analitik penyewaan…</div></div></div>
+    <div class="rental-analytics-status" aria-label="Status transaksi terpisah dari rental selesai"><div class="rental-status-chip"><b id="rentalReservedCount">—</b>reservasi belum terlaksana</div><div class="rental-status-chip"><b id="rentalOngoingCount">—</b>sedang berlangsung</div><span class="hint">Reservasi dan rental berjalan tidak masuk ke diagram rental selesai.</span></div>
    </section>
    <div class="dashboard-grid">
     <div class="panel dashboard-chart-panel"><div class="panel-heading"><div><h3>Grafik Rental</h3><p id="dashboardChartSubtitle">Jumlah transaksi dibuat · 7 hari terakhir</p></div><select id="dashboardPeriodSelect" class="dashboard-period-select" aria-label="Periode grafik rental"><option value="7">7 hari</option><option value="30">30 hari</option><option value="60">60 hari</option><option value="90">90 hari</option></select></div><div class="dashboard-chart-scroll"><div id="dashboardChart" class="dashboard-chart"><div class="chart-empty">Memuat grafik rental…</div></div></div></div>
@@ -599,8 +617,54 @@ function renderDashboardInsights(){
   chart.style.width='max(100%, '+(days.length*38)+'px)';
   chart.innerHTML=days.map((d,i)=>'<div class="chart-col"><span class="chart-value">'+counts[i]+'</span><div class="chart-bar-wrap"><div class="chart-bar" style="height:'+Math.max(3,counts[i]/max*100)+'%"></div></div><span class="chart-label">'+(labels?labels[d.getDay()]:String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'))+'</span></div>').join('');
  }
+ renderRentalAnalytics(rows);
  const avatar=$('dashboardAvatar');
  if(avatar&&currentProfile?.full_name)avatar.textContent=currentProfile.full_name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+}
+
+function renderRentalAnalytics(rows=rentalsCache||[]){
+ const pie=$('rentalAnalyticsPie'),legend=$('rentalAnalyticsLegend');
+ if(!pie||!legend)return;
+ const colors=['#7136D9','#F07838','#219764','#4D8FE8'];
+ const categories=[
+  {name:'TNW A37',match:n=>n==='tnw a37'},
+  {name:'Hollyland Lark A1',match:n=>n==='hollyland lark a1'},
+  {name:'Mixio S15 Pro',match:n=>n==='mixio s15 pro'},
+  {name:'Produk lain',match:n=>!['tnw a37','hollyland lark a1','mixio s15 pro'].includes(n)}
+ ];
+ const period=$('rentalAnalyticsPeriod')?.value||'all';
+ let cutoff=null;
+ if(period!=='all'){
+  const months=Number(period),now=new Date();
+  cutoff=new Date(now.getFullYear(),now.getMonth()-(months-1),1,0,0,0,0);
+ }
+ const inPeriod=r=>{
+  const date=new Date(r.start_at);
+  return Number.isFinite(date.getTime())&&(!cutoff||date>=cutoff);
+ };
+ const completed=new Map();
+ rows.filter(r=>r.status==='completed'&&inPeriod(r)).forEach(r=>{
+  if(!r.id||completed.has(r.id))return;
+  const productName=String(r.units?.products?.name||'').trim().toLocaleLowerCase('id-ID');
+  const index=categories.findIndex(c=>c.match(productName));
+  completed.set(r.id,index<0?3:index);
+ });
+ const counts=categories.map((_,i)=>[...completed.values()].filter(index=>index===i).length);
+ const total=completed.size;
+ let offset=0;
+ const stops=counts.map((count,i)=>{
+  const start=offset;offset+=total?count/total*100:0;
+  return colors[i]+' '+start.toFixed(3)+'% '+offset.toFixed(3)+'%';
+ });
+ pie.style.background=total?'conic-gradient('+stops.join(',')+')':'#eee9f5';
+ pie.setAttribute('aria-label',total?'Diagram pie penyewaan selesai: '+categories.map((c,i)=>c.name+' '+counts[i]+' transaksi').join(', '):'Belum ada penyewaan selesai pada periode ini');
+ legend.innerHTML=categories.map((category,i)=>{
+  const percent=total?counts[i]/total*100:0;
+  return '<div class="rental-legend-row"><span class="rental-legend-name"><i class="rental-legend-dot" style="background:'+colors[i]+'"></i>'+category.name+'</span><span class="rental-legend-count">'+counts[i]+' rental</span><span class="rental-legend-percent">'+percent.toLocaleString('id-ID',{maximumFractionDigits:1})+'%</span></div>';
+ }).join('')+'<p class="hint">Total rental selesai: <b>'+total+'</b> · Satu rental dihitung satu kali berdasarkan tanggal mulai sewa.</p>';
+ const periodRows=rows.filter(inPeriod);
+ $('rentalReservedCount').textContent=periodRows.filter(r=>['reserved','confirmed'].includes(r.status)).length;
+ $('rentalOngoingCount').textContent=periodRows.filter(r=>r.status==='ongoing').length;
 }
 
 async function loadReviews(){
@@ -1183,6 +1247,7 @@ $('rentalRows').addEventListener('change',async e=>{
 });
 ['rentalUnit','rentalStart','rentalEnd'].forEach(id=>{ $(id).addEventListener('input',updateRentalQuote); $(id).addEventListener('change',updateRentalQuote); });
 $('dashboardPeriodSelect')?.addEventListener('change',()=>renderDashboardInsights());
+$('rentalAnalyticsPeriod')?.addEventListener('change',()=>renderRentalAnalytics());
 document.querySelectorAll('.nav').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x===btn));
  document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
