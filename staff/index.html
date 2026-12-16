@@ -139,6 +139,33 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
 .sankey-empty{padding:28px;text-align:center;color:var(--muted);background:#faf8fd;border-radius:12px}
 .report-period-note{font-size:12px;color:var(--muted);margin-top:8px}
 @media(max-width:760px){.report-period-grid{grid-template-columns:1fr 1fr}.sankey-wrap{padding:6px}}
+
+/* Logo resmi: panel terang agar kontras dengan sidebar ungu */
+.side-brand{
+  background:linear-gradient(145deg,#fff 0%,#f5efff 100%);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:14px;
+  padding:10px 9px;
+  margin:2px 3px 22px;
+  min-height:78px;
+  box-shadow:0 6px 18px rgba(15,5,40,.2), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.side-brand img{
+  max-width:150px;
+  max-height:54px;
+  filter:none;
+}
+@media(max-width:850px){
+  .side-brand{
+    flex:0 0 146px;
+    min-height:62px;
+    margin:0 8px 0 0;
+    padding:7px 8px;
+    align-self:center;
+  }
+  .side-brand img{max-height:46px}
+}
+
 </style>
 </head>
 <body>
