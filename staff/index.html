@@ -170,17 +170,22 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
 
 
 
-/* Logo CRM: alas putih polos dengan sentuhan glass UI */
+
+/* Logo CRM: white glassmorphism */
 .side-brand{
-  background:#fff;
-  -webkit-backdrop-filter:blur(12px) saturate(135%);
-  backdrop-filter:blur(12px) saturate(135%);
-  border:1px solid rgba(255,255,255,.78);
-  border-radius:12px;
+  background:rgba(255,255,255,.82);
+  -webkit-backdrop-filter:blur(18px) saturate(155%);
+  backdrop-filter:blur(18px) saturate(155%);
+  border:1px solid rgba(255,255,255,.92);
+  border-radius:14px;
   padding:9px 8px;
   margin:2px 3px 22px;
   min-height:74px;
-  box-shadow:0 4px 14px rgba(15,5,40,.12),inset 0 1px 0 rgba(255,255,255,.95);
+  box-shadow:
+    0 8px 22px rgba(16,8,40,.16),
+    0 2px 5px rgba(16,8,40,.07),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(225,216,240,.28);
 }
 .side-brand img{
   max-width:150px;
