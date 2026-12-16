@@ -204,63 +204,6 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
 }
 
 
-/* Interactive CRM mascot: Mochi the cat */
-.ny-cat-pet{
-  position:relative;display:flex;align-items:center;gap:9px;width:100%;
-  margin:22px 0 2px;padding:10px 9px;overflow:hidden;text-align:left;
-  color:#fff;background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.16);border-radius:13px;
-  cursor:pointer;transition:background .2s ease,transform .2s ease,box-shadow .2s ease;
-}
-.ny-cat-pet:hover{background:rgba(255,255,255,.16);transform:translateY(-2px);box-shadow:0 7px 18px rgba(12,3,35,.18)}
-.ny-cat-pet:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.ny-cat-glow{position:absolute;width:54px;height:54px;left:4px;top:50%;transform:translateY(-50%);border-radius:50%;background:rgba(255,255,255,.10);filter:blur(2px)}
-.ny-cat-character{position:relative;z-index:1;display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#fff,#eee7ff);font-size:27px;animation:nyCatFloat 2.8s ease-in-out infinite;transform-origin:50% 80%}
-.ny-cat-copy{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;gap:2px}
-.ny-cat-copy strong{font-size:12px;letter-spacing:.2px;color:#fff}
-.ny-cat-copy small{font-size:9px;line-height:1.35;color:#d9cafa;white-space:normal}
-.ny-cat-heart{position:absolute;right:9px;top:6px;color:#ffd6ed;font-size:17px;opacity:.9}
-.ny-cat-pet.is-petted .ny-cat-character{animation:nyCatPurr .48s ease-in-out 2}
-.ny-cat-pet.is-petted .ny-cat-heart{animation:nyCatHeart .65s ease-out}
-@keyframes nyCatFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
-@keyframes nyCatPurr{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-9deg) scale(1.08)}75%{transform:rotate(9deg) scale(1.08)}}
-@keyframes nyCatHeart{0%{transform:scale(.5);opacity:0}45%{transform:scale(1.5);opacity:1}100%{transform:scale(1);opacity:.9}}
-@media(max-width:900px){
- .ny-cat-pet{flex:0 0 185px;width:185px;margin:0 0 0 5px;padding:6px 8px;align-self:center}
- .ny-cat-character{width:36px;height:36px;flex-basis:36px;font-size:23px}
- .ny-cat-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:108px}
-}
-@media(prefers-reduced-motion:reduce){.ny-cat-character,.ny-cat-pet.is-petted .ny-cat-character,.ny-cat-pet.is-petted .ny-cat-heart{animation:none}}
-
-
-/* Mochi berjalan menyusuri bagian bawah sidebar */
-.side{padding-bottom:58px}
-.ny-cat-walker{
-  position:absolute;left:10px;bottom:7px;z-index:4;
-  display:block;font-size:25px;line-height:1;
-  transform-origin:center bottom;pointer-events:none;
-  animation:nyCatWalkAcross 7s ease-in-out infinite;
-  filter:drop-shadow(0 2px 2px rgba(0,0,0,.18));
-}
-.ny-cat-walker::after{
-  content:"";position:absolute;left:4px;right:4px;bottom:-3px;height:3px;
-  border-radius:50%;background:rgba(12,3,35,.28);filter:blur(2px);
-}
-@keyframes nyCatWalkAcross{
-  0%{transform:translateX(0) scaleX(1) translateY(0)}
-  8%{transform:translateX(12px) scaleX(1) translateY(-2px)}
-  20%{transform:translateX(38px) scaleX(1) translateY(0)}
-  32%{transform:translateX(68px) scaleX(1) translateY(-2px)}
-  44%{transform:translateX(102px) scaleX(1) translateY(0)}
-  50%{transform:translateX(112px) scaleX(-1) translateY(0)}
-  62%{transform:translateX(82px) scaleX(-1) translateY(-2px)}
-  74%{transform:translateX(52px) scaleX(-1) translateY(0)}
-  86%{transform:translateX(22px) scaleX(-1) translateY(-2px)}
-  100%{transform:translateX(0) scaleX(1) translateY(0)}
-}
-@media(max-width:900px){.ny-cat-walker{display:none}.side{padding-bottom:12px}}
-@media(prefers-reduced-motion:reduce){.ny-cat-walker{animation:none}}
-
 </style>
 </head>
 <body>
@@ -1543,33 +1486,6 @@ $('productForm').addEventListener('submit',async e=>{
 // Tidak memanggil getSession paralel agar INITIAL_SESSION lama tidak menimpa sesi login terbaru.
 </script>
 
-<script>
-(() => {
-  const pet = document.getElementById('nyCatPet');
-  if (!pet) return;
-  const message = document.getElementById('nyCatMessage');
-  const character = document.getElementById('nyCatCharacter');
-  const heart = document.getElementById('nyCatHeart');
-  const greetings = [
-    ['🐈','Mochi senang dielus!'],
-    ['😺','Meong! Semoga rental hari ini lancar!'],
-    ['😸','Purr purr... waktunya produktif!'],
-    ['🐱','Jangan lupa istirahat sebentar, ya!'],
-    ['😻','Mochi kirim semangat buat kamu!']
-  ];
-  let count = 0;
-  pet.addEventListener('click', () => {
-    const item = greetings[count % greetings.length];
-    character.textContent = item[0];
-    message.textContent = item[1];
-    heart.textContent = '♥';
-    pet.classList.remove('is-petted');
-    void pet.offsetWidth;
-    pet.classList.add('is-petted');
-    count += 1;
-  });
-})();
-</script>
 
 </body>
 </html>
