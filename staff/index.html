@@ -232,6 +232,35 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
 }
 @media(prefers-reduced-motion:reduce){.ny-cat-character,.ny-cat-pet.is-petted .ny-cat-character,.ny-cat-pet.is-petted .ny-cat-heart{animation:none}}
 
+
+/* Mochi berjalan menyusuri bagian bawah sidebar */
+.side{padding-bottom:58px}
+.ny-cat-walker{
+  position:absolute;left:10px;bottom:7px;z-index:4;
+  display:block;font-size:25px;line-height:1;
+  transform-origin:center bottom;pointer-events:none;
+  animation:nyCatWalkAcross 7s ease-in-out infinite;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.18));
+}
+.ny-cat-walker::after{
+  content:"";position:absolute;left:4px;right:4px;bottom:-3px;height:3px;
+  border-radius:50%;background:rgba(12,3,35,.28);filter:blur(2px);
+}
+@keyframes nyCatWalkAcross{
+  0%{transform:translateX(0) scaleX(1) translateY(0)}
+  8%{transform:translateX(12px) scaleX(1) translateY(-2px)}
+  20%{transform:translateX(38px) scaleX(1) translateY(0)}
+  32%{transform:translateX(68px) scaleX(1) translateY(-2px)}
+  44%{transform:translateX(102px) scaleX(1) translateY(0)}
+  50%{transform:translateX(112px) scaleX(-1) translateY(0)}
+  62%{transform:translateX(82px) scaleX(-1) translateY(-2px)}
+  74%{transform:translateX(52px) scaleX(-1) translateY(0)}
+  86%{transform:translateX(22px) scaleX(-1) translateY(-2px)}
+  100%{transform:translateX(0) scaleX(1) translateY(0)}
+}
+@media(max-width:900px){.ny-cat-walker{display:none}.side{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.ny-cat-walker{animation:none}}
+
 </style>
 </head>
 <body>
@@ -269,6 +298,7 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
     <span class="ny-cat-copy"><strong>Mochi</strong><small id="nyCatMessage">Hai! Semangat ngonten hari ini!</small></span>
     <span class="ny-cat-heart" id="nyCatHeart" aria-hidden="true">♡</span>
   </button>
+   <span class="ny-cat-walker" id="nyCatWalker" aria-hidden="true">🐈</span>
  </aside>
  <main class="content">
   <div id="globalMsg" class="notice hidden" role="status" aria-live="polite"></div>
