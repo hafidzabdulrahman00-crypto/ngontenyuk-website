@@ -166,6 +166,33 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
   .side-brand img{max-height:46px}
 }
 
+
+/* Logo CRM: alas deep-purple yang menyatu dengan sidebar */
+.side-brand{
+  background:linear-gradient(145deg,#48238A 0%,#3D197D 100%);
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:12px;
+  padding:9px 8px;
+  margin:2px 3px 22px;
+  min-height:74px;
+  box-shadow:0 4px 12px rgba(15,5,40,.16),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.side-brand img{
+  max-width:150px;
+  max-height:54px;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.12));
+}
+@media(max-width:850px){
+  .side-brand{
+    flex:0 0 146px;
+    min-height:62px;
+    margin:0 8px 0 0;
+    padding:7px 8px;
+    align-self:center;
+  }
+  .side-brand img{max-height:46px}
+}
+
 </style>
 </head>
 <body>
