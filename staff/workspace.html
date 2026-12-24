@@ -26,7 +26,7 @@ button,input,select{font:inherit}.wrap{max-width:1240px;margin:auto;padding:24px
  <a class="card module" href="../#katalog"><b>🎙️ Katalog publik</b><p>Lihat produk, tarif, dan halaman reservasi yang dilihat pelanggan.</p><span class="go">Lihat katalog →</span></a>
 </div></section>
 <section class="section card"><h2>Reservasi dari katalog</h2><div class="tablewrap"><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Produk / Unit</th><th>Jadwal</th><th>Estimasi</th><th>Status</th></tr></thead><tbody id="requestRows"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div></section>
-<section class="section card"><h2>Rental aktif & mendatang</h2><div class="tablewrap"><table><thead><tr><th>Kode rental</th><th>Pelanggan</th><th>Unit</th><th>Mulai</th><th>Selesai</th><th>Status</th></tr></thead><tbody id="rentalRows"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div></section>
+<section class="section card"><h2>Rental aktif & mendatang</h2><div class="tablewrap"><table><thead><tr><th>Kode rental</th><th>Pelanggan</th><th>Unit</th><th>Mulai</th><th>Selesai</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="rentalRows"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div></section>
 <section class="section card"><h2>Pembayaran menunggu</h2><p class="expiry">Staff hanya dapat mengonfirmasi transfer bank. Tunai direkam saat checkout dan QRIS mengikuti verifikasi gateway.</p><div class="tablewrap"><table><thead><tr><th>Rental</th><th>Pelanggan</th><th>Metode</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody id="paymentRows"><tr><td colspan="5">Memuat…</td></tr></tbody></table></div></section>
 <div class="expiry" style="margin-top:18px">Akses staf berlaku sampai: <b id="expiry">—</b>. Jika masa akses berakhir, hubungi Owner.</div>
 </div>
@@ -51,7 +51,7 @@ async function load(){
  $('pending').textContent=(py.data||[]).length;
  $('available').textContent=(un.data||[]).filter(x=>x.operational_status==='available'&&x.condition!=='damaged').length;
  $('requestRows').innerHTML=(rq.data||[]).map(x=>'<tr><td><b>'+safe(x.request_code)+'</b></td><td>'+safe(x.customer_name)+'<br>'+safe(x.customer_phone)+'</td><td>'+safe(x.products?.name)+'<br>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'<br>'+dt(x.end_at)+'</td><td>'+rupiah(x.estimated_price)+'</td><td><span class="tag">'+safe(x.status)+'</span></td></tr>').join('')||'<tr><td colspan="6">Belum ada reservasi.</td></tr>';
- $('rentalRows').innerHTML=(rl.data||[]).map(x=>'<tr><td><b>'+safe(x.rental_code)+'</b></td><td>'+safe(x.customers?.name)+'</td><td>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'</td><td>'+dt(x.end_at)+'</td><td><span class="tag '+(x.status==='ongoing'?'green':'')+'">'+safe(x.status)+'</span></td></tr>').join('')||'<tr><td colspan="6">Tidak ada rental aktif/mendatang.</td></tr>';
+ $('rentalRows').innerHTML=(rl.data||[]).map(x=>'<tr><td><b>'+safe(x.rental_code)+'</b></td><td>'+safe(x.customers?.name)+'</td><td>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'</td><td>'+dt(x.end_at)+'</td><td><span class="tag '+(x.status==='ongoing'?'green':'')+'">'+safe(x.status)+'</span></td><td>'+(x.status==='ongoing'?'<button class="btn" data-return="'+safe(x.id)+'">Catat pengembalian & selesai</button>':'<span class="expiry">—</span>')+'</td></tr>').join('')||'<tr><td colspan="7">Tidak ada rental aktif/mendatang.</td></tr>';
  $('paymentRows').innerHTML=(py.data||[]).map(x=>'<tr><td>'+safe(x.rentals?.rental_code)+'</td><td>'+safe(x.rentals?.customers?.name)+'</td><td>'+safe(x.payment_method)+'</td><td>'+rupiah(x.amount)+'</td><td>'+(x.payment_method==='bank_transfer'?'<button class="btn" data-confirm="'+safe(x.id)+'">Konfirmasi transfer</button>':'<span class="tag">Otomatis / kasir</span>')+'</td></tr>').join('')||'<tr><td colspan="5">Tidak ada pembayaran menunggu.</td></tr>';
 }
 async function sessionChanged(session){
@@ -69,6 +69,23 @@ async function sessionChanged(session){
 db.auth.onAuthStateChange((_e,s)=>queueMicrotask(()=>sessionChanged(s).catch(e=>{msg('loginMsg',e.message,'error');$('loginView').classList.remove('hidden');$('app').classList.add('hidden');})));
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)msg('loginMsg',error.message,'error');});
 $('logout').addEventListener('click',()=>db.auth.signOut());
+$('rentalRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-return]');if(!b)return;
+ const rentalId=b.dataset.return;
+ const condition=prompt('Periksa kondisi microphone setelah kembali. Ketik: new, good, fair, atau damaged.','good');
+ if(condition===null)return;
+ const normalized=condition.trim().toLowerCase();
+ if(!['new','good','fair','damaged'].includes(normalized)){msg('globalMsg','Kondisi tidak valid. Pengembalian tidak diproses.','error');return;}
+ const notes=prompt('Catatan pemeriksaan/pengembalian (opsional):','');
+ if(notes===null)return;
+ b.disabled=true;b.textContent='Menyimpan…';
+ try{
+  const {data,error}=await db.rpc('complete_rental_return',{p_rental_id:rentalId,p_return_condition:normalized,p_notes:notes.trim()});
+  if(error)throw error;
+  msg('globalMsg','Pengembalian '+(data?.unit_code||'unit')+' berhasil dicatat. Status rental selesai; status unit '+(data?.operational_status==='maintenance'?'masuk perawatan':'tersedia')+'.','success');
+  await load();
+ }catch(err){msg('globalMsg','Pengembalian gagal dicatat: '+(err.message||'Kesalahan tidak diketahui.'),'error');b.disabled=false;b.textContent='Catat pengembalian & selesai';}
+});
 $('paymentRows').addEventListener('click',async e=>{const b=e.target.closest('[data-confirm]');if(!b)return;b.disabled=true;try{const {error}=await db.rpc('confirm_staff_payment',{p_payment_id:b.dataset.confirm,p_note:'Dikonfirmasi melalui Staff Workspace'});if(error)throw error;msg('globalMsg','Transfer berhasil dikonfirmasi dan dicatat dalam audit.','success');await load();}catch(err){msg('globalMsg',err.message,'error');b.disabled=false;}});
 const {data:{session}}=await db.auth.getSession();if(session)sessionChanged(session).catch(e=>{msg('loginMsg',e.message,'error');$('loginView').classList.remove('hidden');});
 </script></body></html>
