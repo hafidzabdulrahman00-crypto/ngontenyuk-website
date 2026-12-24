@@ -425,6 +425,8 @@ import { jsPDF } from 'https://esm.sh/jspdf@2.5.2';
 const SUPABASE_URL = 'https://tyuylxmourtnajdireuc.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_D7uAlushPHuOyDSE0B1njg_JO0n1Cvl';
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// CRM Owner selalu meminta autentikasi baru saat dibuka; sesi lokal dari halaman/tab lain tidak boleh membuka dashboard otomatis.
+await db.auth.signOut({scope:'local'});
 const $ = id => document.getElementById(id);
 let currentUser = null, currentProfile = null, productsCache = [], unitsCache = [], ratesCache = [], rentalsCache = [], paymentsCache = [], reviewsCache = [], sessionRenderToken = 0;
 let rentalSubmitting = false, pendingRmsRequest = null;
