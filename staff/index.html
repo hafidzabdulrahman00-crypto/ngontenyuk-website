@@ -235,6 +235,7 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
   <button class="nav owner-only" data-page="reports">Laporan keuangan<small>Arus kas dan pengeluaran</small></button>
   <button class="nav owner-only" data-page="stock">Tambah stok<small>Tambah unit ke produk</small></button>
   <button class="nav owner-only" data-page="product">Produk baru<small>Daftarkan model baru</small></button>
+  <button class="nav owner-only" data-page="staff">Manajemen staf<small>Akun dan masa akses</small></button>
  
 </aside>
  <main class="content">
@@ -385,6 +386,17 @@ body,button,input,select,textarea{font-family:"Manrope",Inter,ui-sans-serif,syst
     </form>
    </div>
   </section>
+  <section id="page-staff" class="page hidden">
+   <div class="page-head"><div><h2>Manajemen staf</h2><p>Atur masa akses akun staf. Pembuatan akun login dilakukan melalui undangan Auth oleh Owner.</p></div><button class="btn secondary" id="staffRefresh" type="button">Muat ulang</button></div>
+   <div class="panel"><h3>Perpanjang / atur akses satu bulan</h3>
+    <form id="staffAccessForm"><div class="form-grid">
+     <div class="field full"><label for="staffProfile">Akun staf</label><select id="staffProfile" required><option value="">Pilih akun staf…</option></select></div>
+     <div class="field"><label for="staffExpiry">Akses berlaku sampai</label><input id="staffExpiry" type="date" required></div>
+    </div><p class="hint">Untuk masa kerja satu bulan, pilih tanggal berakhir satu bulan dari tanggal mulai kerja. Akun staf tanpa tanggal kedaluwarsa tidak akan diberi akses.</p>
+    <div class="actions"><button class="btn" type="submit">Simpan masa akses</button></div><div id="staffAccessMsg" class="notice hidden"></div></form>
+   </div>
+   <div class="panel"><h3>Daftar akun</h3><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Role</th><th>Masa akses</th><th>Status</th></tr></thead><tbody id="staffRows"><tr><td colspan="4">Memuat…</td></tr></tbody></table></div></div>
+  </section>
   <section id="page-product" class="page hidden">
    <div class="page-head"><div><h2>Produk baru</h2><p>Daftarkan model microphone baru sekaligus stok awalnya.</p></div></div>
    <div class="panel"><h3>Data produk</h3>
@@ -452,10 +464,11 @@ function resetWorkspace(){
  document.querySelectorAll('.owner-only').forEach(el=>el.classList.add('hidden'));
 }
 async function loadProfile(user,token){
- const {data,error}=await db.from('profiles').select('full_name,role').eq('id',user.id).single();
+ const {data,error}=await db.from('profiles').select('full_name,role,access_expires_at').eq('id',user.id).single();
  if(token!==sessionRenderToken||currentUser?.id!==user.id)return;
  if(error) throw new Error('Profil akun tidak ditemukan atau tidak dapat dibaca. Pastikan user sudah memiliki baris di tabel profiles.');
  if(!['owner','admin','staff'].includes(data.role)) throw new Error('Role akun tidak memiliki akses Staff RMS.');
+ if(data.role==='staff'&&(!data.access_expires_at||new Date(data.access_expires_at)<=new Date())) throw new Error('Masa akses akun staf sudah berakhir atau belum diatur. Hubungi Owner.');
  currentProfile=data;
  $('userBadge').textContent=(data.full_name||user.email)+' · '+data.role;
  document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!['owner','admin'].includes(data.role)));
@@ -1005,6 +1018,31 @@ document.querySelector('.side').addEventListener('click',e=>{
  clearMsg('globalMsg');
  if(page==='reviews')loadReviews().catch(err=>showMsg('globalMsg','Gagal memuat review: '+(err.message||'Kesalahan tidak diketahui.'),'error'));
  if(page==='reports')loadReports().catch(err=>showMsg('reportMsg',err.message||'Laporan gagal dimuat.','error'));
+ if(page==='staff')loadStaffProfiles().catch(err=>showMsg('staffAccessMsg',err.message||'Gagal memuat akun staf.','error'));
+});
+async function loadStaffProfiles(){
+ if(!['owner','admin'].includes(currentProfile?.role))throw new Error('Hanya Owner/Admin yang dapat mengelola masa akses staf.');
+ const {data,error}=await db.from('profiles').select('id,full_name,role,access_expires_at,created_at').order('created_at',{ascending:false});
+ if(error)throw error;
+ const staff=(data||[]).filter(x=>x.role==='staff');
+ $('staffProfile').innerHTML='<option value="">Pilih akun staf…</option>'+staff.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.full_name)+' · '+safe(x.id.slice(0,8))+'</option>').join('');
+ $('staffRows').innerHTML=(data||[]).map(x=>{const expired=x.role==='staff'&&(!x.access_expires_at||new Date(x.access_expires_at)<=new Date());return '<tr><td><b>'+safe(x.full_name)+'</b><br><span class="hint">'+safe(x.id)+'</span></td><td>'+safe(x.role)+'</td><td>'+ (x.access_expires_at?new Date(x.access_expires_at).toLocaleString('id-ID'):'Tidak dibatasi')+'</td><td><span class="tag '+(x.role!=='staff'?'green':expired?'orange':'green')+'">'+(x.role!=='staff'?'Admin/Owner':expired?'Kedaluwarsa / belum diatur':'Aktif')+'</span></td></tr>';}).join('')||'<tr><td colspan="4">Belum ada profil.</td></tr>';
+}
+$('staffRefresh')?.addEventListener('click',()=>loadStaffProfiles().catch(e=>showMsg('staffAccessMsg',e.message,'error')));
+$('staffAccessForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!['owner','admin'].includes(currentProfile?.role)){showMsg('staffAccessMsg','Akses ditolak.','error');return;}
+ const id=$('staffProfile').value,date=$('staffExpiry').value;
+ if(!id||!date){showMsg('staffAccessMsg','Pilih staf dan tanggal akhir akses.','error');return;}
+ const expiry=new Date(date+'T23:59:59+07:00');
+ if(!Number.isFinite(expiry.getTime())||expiry<=new Date()){showMsg('staffAccessMsg','Tanggal akhir harus berada di masa depan.','error');return;}
+ const button=e.submitter;button.disabled=true;
+ try{
+  const {data,error}=await db.from('profiles').update({access_expires_at:expiry.toISOString()}).eq('id',id).eq('role','staff').select('id').single();
+  if(error)throw error;if(!data)throw new Error('Profil staf tidak ditemukan atau bukan role staff.');
+  showMsg('staffAccessMsg','Masa akses berhasil disimpan.','success');await loadStaffProfiles();
+ }catch(err){showMsg('staffAccessMsg','Gagal menyimpan: '+(err.message||'Kesalahan tidak diketahui.'),'error');}
+ finally{button.disabled=false;}
 });
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();
