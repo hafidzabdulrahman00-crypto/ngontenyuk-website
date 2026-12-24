@@ -468,7 +468,11 @@ async function loadProfile(user,token){
  if(token!==sessionRenderToken||currentUser?.id!==user.id)return;
  if(error) throw new Error('Profil akun tidak ditemukan atau tidak dapat dibaca. Pastikan user sudah memiliki baris di tabel profiles.');
  if(!['owner','admin','staff'].includes(data.role)) throw new Error('Role akun tidak memiliki akses Staff RMS.');
- if(data.role==='staff'&&(!data.access_expires_at||new Date(data.access_expires_at)<=new Date())) throw new Error('Masa akses akun staf sudah berakhir atau belum diatur. Hubungi Owner.');
+ if(data.role==='staff'){
+  if(!data.access_expires_at||new Date(data.access_expires_at)<=new Date()) throw new Error('Masa akses akun staf sudah berakhir atau belum diatur. Hubungi Owner.');
+  window.location.replace('./workspace.html');
+  return;
+ }
  currentProfile=data;
  $('userBadge').textContent=(data.full_name||user.email)+' · '+data.role;
  document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!['owner','admin'].includes(data.role)));
