@@ -971,7 +971,10 @@ async function loadPayments(token=sessionRenderToken){
  $('paymentRows').innerHTML=paymentsCache.map(p=>{
   const r=rentalsCache.find(x=>x.id===p.rental_id);
   const canManage=['owner','admin'].includes(currentProfile?.role)&&['pending','paid'].includes(p.payment_status);
-  const canConfirm=canManage&&p.payment_status==='pending';
+  const canConfirm=p.payment_status==='pending'&&(
+   (['owner','admin'].includes(currentProfile?.role))||
+   (currentProfile?.role==='staff'&&p.payment_method==='bank_transfer')
+  );
   const confirmButton=canConfirm?'<button class="btn secondary" data-payment-confirm="'+safe(p.id)+'" type="button">Konfirmasi lunas</button>':'';
   const correctionButton=canManage?'<button class="btn ghost" data-payment-correct="'+safe(p.id)+'" type="button">Koreksi nominal</button>':'';
   const voidButton=canManage?'<button class="btn ghost" data-payment-void="'+safe(p.id)+'" type="button">Batalkan</button>':'';
@@ -1210,9 +1213,18 @@ $('paymentRows').addEventListener('click',async e=>{
  }
  const btn=e.target.closest('[data-payment-confirm]');
  if(!btn)return;
- if(!['owner','admin'].includes(currentProfile?.role)){showMsg('globalMsg','Hanya Owner/Admin yang dapat mengonfirmasi pembayaran.','error');return;}
  const id=btn.dataset.paymentConfirm;
  btn.disabled=true;
+ if(currentProfile?.role==='staff'){
+  try{
+   const {error}=await db.rpc('confirm_staff_payment',{p_payment_id:id,p_note:'Dikonfirmasi melalui Staff RMS'});
+   if(error)throw error;
+   showMsg('globalMsg','Transfer berhasil dikonfirmasi dan tercatat dalam audit.','success');
+   await refresh();
+  }catch(err){showMsg('globalMsg','Gagal mengonfirmasi transfer: '+(err.message||'Kesalahan tidak diketahui.'),'error');btn.disabled=false;}
+  return;
+ }
+ if(!['owner','admin'].includes(currentProfile?.role)){showMsg('globalMsg','Akses konfirmasi ditolak.','error');btn.disabled=false;return;}
  const {error}=await db.from('payments').update({payment_status:'paid'}).eq('id',id).eq('payment_status','pending');
  if(error){showMsg('globalMsg','Gagal mengonfirmasi pembayaran: '+error.message,'error');await loadPayments();return;}
  showMsg('globalMsg','Pembayaran berhasil dikonfirmasi lunas.','success');
