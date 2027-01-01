@@ -76,8 +76,9 @@ $('rentalRows').addEventListener('click',async e=>{
  if(cancel){
   const code=cancel.dataset.code;
   if(!confirm('Batalkan rental '+code+'? Rental yang sudah berlangsung tidak bisa dibatalkan melalui tombol ini.'))return;
-  const reason=prompt('Alasan pembatalan (opsional):','Dibatalkan oleh staf');
+  const reason=prompt('Alasan pembatalan (wajib, minimal 5 karakter):','Dibatalkan oleh staf');
   if(reason===null)return;
+  if(reason.trim().length<5){msg('globalMsg','Alasan pembatalan minimal 5 karakter.','error');return;}
   cancel.disabled=true;cancel.textContent='Memproses…';
   try{
    const {data,error}=await db.rpc('cancel_staff_rental',{p_rental_id:cancel.dataset.rentalCancel,p_reason:reason.trim().slice(0,500)});
