@@ -51,7 +51,7 @@ async function load(){
  $('pending').textContent=(py.data||[]).length;
  $('available').textContent=(un.data||[]).filter(x=>x.operational_status==='available'&&x.condition!=='damaged').length;
  $('requestRows').innerHTML=(rq.data||[]).map(x=>'<tr><td><b>'+safe(x.request_code)+'</b></td><td>'+safe(x.customer_name)+'<br>'+safe(x.customer_phone)+'</td><td>'+safe(x.products?.name)+'<br>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'<br>'+dt(x.end_at)+'</td><td>'+rupiah(x.estimated_price)+'</td><td><span class="tag '+(x.status==='cancelled'?'orange':'')+'">'+safe(x.status)+'</span></td><td>'+(['new','contacted'].includes(x.status)?'<button type="button" class="btn danger table-action" data-cancel="'+safe(x.id)+'" data-code="'+safe(x.request_code)+'">Batalkan reservasi</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="7">Belum ada reservasi.</td></tr>';
- $('rentalRows').innerHTML=(rl.data||[]).map(x=>'<tr><td><b>'+safe(x.rental_code)+'</b></td><td>'+safe(x.customers?.name)+'</td><td>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'</td><td>'+dt(x.end_at)+'</td><td><span class="tag '+(x.status==='ongoing'?'green':'')+'">'+safe(x.status)+'</span></td><td>'+(x.status==='ongoing'?'<button class="btn" data-return="'+safe(x.id)+'">Catat pengembalian & selesai</button>':'<span class="expiry">—</span>')+'</td></tr>').join('')||'<tr><td colspan="7">Tidak ada rental aktif/mendatang.</td></tr>';
+ $('rentalRows').innerHTML=(rl.data||[]).map(x=>'<tr><td><b>'+safe(x.rental_code)+'</b></td><td>'+safe(x.customers?.name)+'</td><td>'+safe(x.units?.unit_code)+'</td><td>'+dt(x.start_at)+'</td><td>'+dt(x.end_at)+'</td><td><span class="tag '+(x.status==='ongoing'?'green':'')+'">'+safe(x.status)+'</span></td><td>'+(x.status==='ongoing'?'<button class="btn" data-return="'+safe(x.id)+'">Catat pengembalian & selesai</button>':['reserved','confirmed'].includes(x.status)?'<div class="actions"><button class="btn danger table-action" data-rental-cancel="'+safe(x.id)+'" data-code="'+safe(x.rental_code)+'">Batalkan rental</button></div>':'<span class="expiry">—</span>')+'</td></tr>').join('')||'<tr><td colspan="7">Tidak ada rental aktif/mendatang.</td></tr>';
  $('paymentRows').innerHTML=(py.data||[]).map(x=>'<tr><td>'+safe(x.rentals?.rental_code)+'</td><td>'+safe(x.rentals?.customers?.name)+'</td><td>'+safe(x.payment_method)+'</td><td>'+rupiah(x.amount)+'</td><td>'+(x.payment_method==='bank_transfer'?'<button class="btn" data-confirm="'+safe(x.id)+'">Konfirmasi transfer</button>':'<span class="tag">Otomatis / kasir</span>')+'</td></tr>').join('')||'<tr><td colspan="5">Tidak ada pembayaran menunggu.</td></tr>';
 }
 async function sessionChanged(session){
@@ -72,6 +72,25 @@ $('logout').addEventListener('click',()=>db.auth.signOut());
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{location.href=b.dataset.nav;}));
 $('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-cancel]');if(!b)return;const code=b.dataset.code;if(!confirm('Batalkan reservasi '+code+'?'))return;const reason=prompt('Alasan pembatalan (opsional):','Dibatalkan oleh staf');if(reason===null)return;b.disabled=true;b.textContent='Memproses…';try{const {data,error}=await db.rpc('cancel_staff_catalog_request',{p_request_id:b.dataset.cancel,p_reason:reason.trim().slice(0,500)});if(error)throw error;if(!data||data.status!=='cancelled')throw new Error('Reservasi tidak berhasil dibatalkan.');msg('globalMsg','Reservasi '+code+' berhasil dibatalkan.','success');await load();}catch(err){msg('globalMsg','Pembatalan gagal: '+err.message,'error');b.disabled=false;b.textContent='Batalkan reservasi';}});
 $('rentalRows').addEventListener('click',async e=>{
+ const cancel=e.target.closest('[data-rental-cancel]');
+ if(cancel){
+  const code=cancel.dataset.code;
+  if(!confirm('Batalkan rental '+code+'? Rental yang sudah berlangsung tidak bisa dibatalkan melalui tombol ini.'))return;
+  const reason=prompt('Alasan pembatalan (opsional):','Dibatalkan oleh staf');
+  if(reason===null)return;
+  cancel.disabled=true;cancel.textContent='Memproses…';
+  try{
+   const {data,error}=await db.rpc('cancel_staff_rental',{p_rental_id:cancel.dataset.rentalCancel,p_reason:reason.trim().slice(0,500)});
+   if(error)throw error;
+   if(!data||data.status!=='cancelled')throw new Error('Rental tidak berhasil dibatalkan.');
+   msg('globalMsg','Rental '+code+' berhasil dibatalkan.','success');
+   await load();
+  }catch(err){
+   msg('globalMsg','Pembatalan rental gagal: '+err.message,'error');
+   cancel.disabled=false;cancel.textContent='Batalkan rental';
+  }
+  return;
+ }
  const b=e.target.closest('[data-return]');if(!b)return;
  const rentalId=b.dataset.return;
  const condition=prompt('Periksa kondisi microphone setelah kembali. Ketik: new, good, fair, atau damaged.','good');
